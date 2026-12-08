@@ -94,4 +94,4 @@ flowchart LR
 ---
 
 ## Related Public Demo
-- **[yii2-totp-2fa-demo](https://github.com/dangerinw/yii2-totp-2fa-demo)** — Clean-room RFC 6238 TOTP Two-Factor Authentication implementation in PHP 8+ with Yii2 MVC integration examples, an interactive browser demo, and PHPUnit test vectors.
+- **[yii2-totp-2fa-demo](https://github.com/dangerinw/yii2-totp-2fa-demo)** ([Live Demo](https://dangerinw.github.io/yii2-totp-2fa-demo/)) — Clean-room RFC 6238 TOTP Two-Factor Authentication implementation in PHP 8+ with Yii2 MVC integration examples, an interactive browser demo, and PHPUnit test vectors.
