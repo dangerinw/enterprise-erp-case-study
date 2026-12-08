@@ -8,7 +8,7 @@
 
 - **System Scale:** Multi-tier enterprise web application built on **Yii2 Advanced Template** (`frontend`, `backend`, `common`, `console`) supporting daily operations across HR, Finance/OT, Electronic Document Approval, Inventory/Supply Chain, and Healthcare Information Modules (HIS).
 - **Role:** System Maintainer & Full-Stack Developer (`370+ commits`, 2023–2026)
-- **Core Stack:** `PHP 8.5` · `Yii2` · `MySQL/MariaDB` · `Redis` · `Yii2 Queue` · `Docker (Nginx + PHP-FPM)` · `GitLab CI` · `RBAC`
+- **Core Stack:** `PHP 8.5` · `Yii2` · `MySQL / MariaDB` · `SQL Server` · `Redis` · `Docker (Nginx / Apache / PHP-FPM)` · `GitLab CI` · `RBAC` · `JasperReports` · `Python (Flask / FastAPI)` · `n8n` · `LINE Messaging API`
 
 ```mermaid
 flowchart LR
@@ -42,17 +42,19 @@ flowchart LR
   - Mapped verified national ID claims (`pid`/`cid`) against internal user profiles to authenticate sessions automatically, with structured audit logging and error fallbacks.
 - **Outcome:** Reduced password-reset friction and enabled identity-verified login for authorized personnel.
 
-#### C. Login Bot Protection
-- **Challenge:** Needed flexible anti-bot protection on authentication endpoints.
-- **Solution:** Integrated and maintained server-side verification supporting **Cloudflare Turnstile** and **Google reCAPTCHA** within the login model and view layer.
+#### C. Login Bot Protection & Zero-Deploy Announcements
+- **Challenge:** Needed flexible anti-bot protection on authentication endpoints, plus a way to publish operational login notices without code deployments.
+- **Solution:**
+  - Integrated and maintained server-side verification supporting **Cloudflare Turnstile** and **Google reCAPTCHA** within the login model and view layer.
+  - Designed an announcement popup on the login screen backed by externally hosted assets so operational notices can be updated without Git push/pull cycles.
 
 ---
 
 ### 2. Platform & Runtime Modernization (PHP 8.5 + Docker + WAMP FCGI)
 - **Challenge:** Legacy runtime configurations limited compatibility with modern PHP versions, security patches, and local/containerized parity.
 - **Solution:** Upgraded the full runtime stack to **PHP 8.5**:
-  - Updated multi-stage/service `Dockerfile` definitions (`nginx-php-fpm`, `php:8.5-fpm`, and custom PHP images) alongside `php.ini` tuning.
-  - Updated `composer.json` constraints and dependencies for PHP 8.5 compatibility.
+  - Updated multi-stage/service `Dockerfile` definitions (`nginx-php-fpm`, `php:8.5-fpm`, and custom PHP images) alongside `php.ini` and Xdebug 3.x configuration.
+  - Updated `composer.json` constraints and migrated deprecated dependencies (`SwiftMailer` → `SymfonyMailer`, `moonlandsoft/yii2-phpexcel` → `phpoffice/phpspreadsheet`, `intervention/image` v3).
   - Configured Apache FCGI support on local Windows/WAMP environments to match production PHP 8.5 behavior.
 - **Outcome:** Modernized the runtime baseline across both containerized deployments and local developer environments.
 
@@ -78,11 +80,34 @@ flowchart LR
 - **Challenge:** Procurement and pharmacy/supply staff needed a clear, actionable view of items falling below reorder thresholds without noisy non-actionable rows.
 - **Solution:** Refined the stock alert widget to classify inventory categories (pharmaceuticals, medical supplies, scientific/general supplies), surface reorder points vs. target stock vs. current balance, and track "already ordered" states cleanly.
 
-#### C. Overtime (OT), HIS & Module Maintenance
+#### C. Overtime (OT), HIS, Messaging Audit Log & Module Maintenance
+- **LINE Messaging Audit Log:** Implemented database audit logging (`actionSaveLineMessagingLog`) with jQuery pre-send hooks to record recipient, form ID, and document reference before dispatching supervisor LINE notifications.
+- **Email Leave Notifications & Mailer:** Maintained leave-request notification endpoints, improved notification feed UI, and updated internal PHPMailer/SMTP/OAuth components—including resolving SMTP timeouts by migrating transport from legacy SSL (port 465) to TLS (port 587).
 - **OT Wage Configuration:** Fixed active-status filtering so inactive wage configurations are excluded from OT scheduling views.
 - **HIS & User Profile APIs:** Added dynamic sorting modes, fixed variable casing bugs, and resolved user profile level metadata mappings.
-- **Notification UI & Mailer:** Improved notification feed item layout and updated internal PHPMailer/SMTP/OAuth components, including migrating SMTP transport from legacy SSL (port 465) to TLS (port 587).
+- **Custom Dynamic Form Workflows:** Built `ezform` approval routing (`getHeadApprove`), radiopharmaceutical inventory workflows, department/radio conditional UI logic, shift/contact auto-mapping, and `rstat` draft/submitted guards.
 - **Model Validation:** Fixed attribute validation rules (e.g., integer vs. string type mismatches) in core module models.
+
+---
+
+### 5. Production Infrastructure, Server Migration & SSL Operations
+- **Legacy Inventory/Pharmacy System Migration & PHP 8.5 Upgrade:** Cloned and migrated a production Yii2 inventory platform from RHEL/CentOS + Nginx to an updated Apache + PHP 8.5 environment, transferred production databases via SSH `mysqldump` into MariaDB, fixed `.htaccess` routing and asset caches, and resolved Yii2 `InvalidConfigException` HTTP 500 dashboard errors.
+- **Nginx & SSL Certificate Management:** Renewed and configured SSL certificates/private keys on Nginx servers listening on ports `:80`/`:443` and verified CA certificate bundles (`cacert.pem`) for outbound PHP API calls.
+- **Staging Server Provisioning:** Deployed local/staging ERP environments from GitLab, resolved Composer dependency conflicts (`yii2-bootstrap5-dropdown`), cleared Yii2 DB schema caches, and debugged login redirect loops.
+
+---
+
+### 6. Database Engineering, JasperReports & Analytics
+- **JasperReports (JRXML / PDF):** Designed and debugged enterprise PDF report templates (including overtime withdrawal reports), resolving `JRException` SQL errors, missing font/resource issues, and modal PDF report triggers.
+- **SQL Query Optimization & Data Operations:** Wrote and optimized complex queries across **MySQL/MariaDB** and **SQL Server**—including meeting-room booking overlap checks via raw-SQL APIs, multi-day attendance/OT aggregation, Excel export datasets, **SQL Triggers**, and CLI PHP batch data-repair scripts.
+- **Business Intelligence:** Built operational monitoring dashboards using **Power BI**.
+
+---
+
+### 7. External Integrations, LINE Bot & Workflow Automation
+- **National e-GP Procurement Integration:** Integrated public procurement announcement APIs using cURL, a scheduled PHP sync service, and **Google Apps Script + Google Sheets** hourly triggers with embeddable web views.
+- **Time Attendance & Dockerized LINE Bot:** Maintained a ReactJS LINE LIFF attendance web app + PHP API (`rsync` deployments) alongside a containerized **Python Flask LINE Bot** and **`cron-mysql`** scheduled job container.
+- **AI / Voice Microservice (`Edge-TTS` + `n8n`):** Built and maintained a Dockerized **Python Flask Edge-TTS** service (hardening `asyncio` event loop handling for concurrent requests) integrated with **n8n** workflow automation.
 
 ---
 
