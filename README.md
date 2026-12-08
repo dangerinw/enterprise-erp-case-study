@@ -1,0 +1,92 @@
+# Enterprise ERP & Healthcare Information System (HIS) — Engineering Case Study
+
+> **Note:** This repository documents my engineering contributions, architectural work, and production fixes as a **Full-Stack Developer & System Maintainer** on a large-scale internal ERP/HIS platform (2023–2026). To protect organizational intellectual property and data privacy, proprietary source code, internal endpoints, and sensitive data are intentionally omitted.
+
+---
+
+## Project Overview
+
+- **System Scale:** Multi-tier enterprise web application built on **Yii2 Advanced Template** (`frontend`, `backend`, `common`, `console`) supporting daily operations across HR, Finance/OT, Electronic Document Approval, Inventory/Supply Chain, and Healthcare Information Modules (HIS).
+- **Role:** System Maintainer & Full-Stack Developer (`370+ commits`, 2023–2026)
+- **Core Stack:** `PHP 8.5` · `Yii2` · `MySQL/MariaDB` · `Redis` · `Yii2 Queue` · `Docker (Nginx + PHP-FPM)` · `GitLab CI` · `RBAC`
+
+```mermaid
+flowchart LR
+    User["Internal Users & Staff"] --> Auth["Auth Layer (2FA TOTP / OAuth2 SSO / Bot Protection)"]
+    Auth --> Nginx["Nginx + PHP-FPM 8.5 (Docker)"]
+    Nginx --> App["Yii2 Multi-Tier App (Backend / API / Console)"]
+    App --> Modules["ERP Modules: Digital Sign, OT, Inventory, Dynamic Forms, HIS"]
+    App --> Redis["Redis & Background Queue"]
+    App --> DB["Relational Database"]
+    App --> Mail["SMTP / OAuth2 Mailer"]
+```
+
+---
+
+## Key Engineering Contributions & Problem-Solving
+
+### 1. Authentication & Security Modernization
+
+#### A. Two-Factor Authentication (Google Authenticator / TOTP)
+- **Challenge:** Standard username/password authentication lacked a second verification factor for sensitive administrative and ERP workflows.
+- **Solution:** Designed and implemented an end-to-end TOTP-based 2FA system compatible with Google Authenticator:
+  - Added database migration for per-user TOTP secrets and 2FA status.
+  - Built a standalone RFC-compliant `TotpHelper` component for secret generation, QR provisioning URI generation, and time-window OTP verification.
+  - Created dedicated setup and verification flows (`OtpLoginForm`, `setup_totp`, `login_otp`, `login_email`) integrated into the main authentication controller.
+- **Outcome:** Strengthened account security for internal users without relying on paid third-party MFA SaaS services.
+
+#### B. National Digital ID Integration (ThaID OAuth2 SSO)
+- **Challenge:** Needed seamless, verified single sign-on using the government digital identity provider (ThaID).
+- **Solution:** Implemented the OAuth2 Authorization Code callback flow:
+  - Exchanged authorization codes for access tokens via Basic-authenticated server-to-server HTTP requests.
+  - Mapped verified national ID claims (`pid`/`cid`) against internal user profiles to authenticate sessions automatically, with structured audit logging and error fallbacks.
+- **Outcome:** Reduced password-reset friction and enabled identity-verified login for authorized personnel.
+
+#### C. Login Bot Protection
+- **Challenge:** Needed flexible anti-bot protection on authentication endpoints.
+- **Solution:** Integrated and maintained server-side verification supporting **Cloudflare Turnstile** and **Google reCAPTCHA** within the login model and view layer.
+
+---
+
+### 2. Platform & Runtime Modernization (PHP 8.5 + Docker + WAMP FCGI)
+- **Challenge:** Legacy runtime configurations limited compatibility with modern PHP versions, security patches, and local/containerized parity.
+- **Solution:** Upgraded the full runtime stack to **PHP 8.5**:
+  - Updated multi-stage/service `Dockerfile` definitions (`nginx-php-fpm`, `php:8.5-fpm`, and custom PHP images) alongside `php.ini` tuning.
+  - Updated `composer.json` constraints and dependencies for PHP 8.5 compatibility.
+  - Configured Apache FCGI support on local Windows/WAMP environments to match production PHP 8.5 behavior.
+- **Outcome:** Modernized the runtime baseline across both containerized deployments and local developer environments.
+
+---
+
+### 3. Digital Signature & Document Approval Workflows
+- **Challenge:** Multi-approver electronic documents required accurate state aggregation across partial approvals, rejections, rewrites, and re-submissions, as well as reliable synchronization back to dynamic forms.
+- **Solution:**
+  - Refined multi-signer status evaluation logic in the Digital Signature controller (`APPROVE`, `REJECT`, `REWRITE`, `NOT_FINISH`) so rejection or rewrite statuses take precedence and approver comments propagate accurately.
+  - Fixed token generation, reset logic on non-approval actions, and `sign_uuid` matching edge cases when updating or resetting signature groups.
+  - Integrated post-signature hooks (`after_sign`) with the dynamic form engine (`ezforms2`) to update form approval status and record state automatically upon final sign-off.
+- **Outcome:** Eliminated stuck approval states and ensured document status remained consistent across the signing service and underlying form records.
+
+---
+
+### 4. Dynamic Form Engine, Inventory Alerts & Operational Modules
+
+#### A. AJAX Record Cloning API (`ezforms2`)
+- **Challenge:** Record cloning previously relied on full-page redirects with URL-encoded initialization payloads, limiting programmatic/modal reuse and field overrides.
+- **Solution:** Refactored the clone endpoint into a JSON AJAX background-insert workflow supporting dynamic `POST` field overrides, session metadata initialization, and structured exception logging.
+
+#### B. Inventory Reorder & Stock Monitoring Widget
+- **Challenge:** Procurement and pharmacy/supply staff needed a clear, actionable view of items falling below reorder thresholds without noisy non-actionable rows.
+- **Solution:** Refined the stock alert widget to classify inventory categories (pharmaceuticals, medical supplies, scientific/general supplies), surface reorder points vs. target stock vs. current balance, and track "already ordered" states cleanly.
+
+#### C. Overtime (OT), HIS & Module Maintenance
+- **OT Wage Configuration:** Fixed active-status filtering so inactive wage configurations are excluded from OT scheduling views.
+- **HIS & User Profile APIs:** Added dynamic sorting modes, fixed variable casing bugs, and resolved user profile level metadata mappings.
+- **Notification UI & Mailer:** Improved notification feed item layout and updated internal PHPMailer/SMTP/OAuth components, including migrating SMTP transport from legacy SSL (port 465) to TLS (port 587).
+- **Model Validation:** Fixed attribute validation rules (e.g., integer vs. string type mismatches) in core module models.
+
+---
+
+## What I Learned
+- **Safe Legacy Modernization:** Upgrading a large multi-module PHP/Yii2 codebase to PHP 8.5 requires aligning Docker images, Composer packages, and local FCGI setups simultaneously.
+- **State Machine Discipline in Workflows:** Multi-actor approval systems break subtly on edge cases (re-signing, partial rejections, group UUID mismatches); explicit state precedence rules prevent silent data drift.
+- **Security in Depth:** Combining 2FA (TOTP), OAuth2 SSO, and anti-bot verification while auditing legacy hardcoded credentials highlights the importance of moving secrets into environment configuration.
