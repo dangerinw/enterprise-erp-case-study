@@ -90,3 +90,8 @@ flowchart LR
 - **Safe Legacy Modernization:** Upgrading a large multi-module PHP/Yii2 codebase to PHP 8.5 requires aligning Docker images, Composer packages, and local FCGI setups simultaneously.
 - **State Machine Discipline in Workflows:** Multi-actor approval systems break subtly on edge cases (re-signing, partial rejections, group UUID mismatches); explicit state precedence rules prevent silent data drift.
 - **Security in Depth:** Combining 2FA (TOTP), OAuth2 SSO, and anti-bot verification while auditing legacy hardcoded credentials highlights the importance of moving secrets into environment configuration.
+
+---
+
+## Related Public Demo
+- **[yii2-totp-2fa-demo](https://github.com/dangerinw/yii2-totp-2fa-demo)** — Clean-room RFC 6238 TOTP Two-Factor Authentication implementation in PHP 8+ with Yii2 MVC integration examples, an interactive browser demo, and PHPUnit test vectors.
