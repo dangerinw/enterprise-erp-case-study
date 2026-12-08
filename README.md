@@ -60,12 +60,12 @@ flowchart LR
 
 ---
 
-### 3. Digital Signature & Document Approval Workflows
-- **Challenge:** Multi-approver electronic documents required accurate state aggregation across partial approvals, rejections, rewrites, and re-submissions, as well as reliable synchronization back to dynamic forms.
+### 3. Digital Signature & Multi-Tier Document Approval Workflows
+- **Challenge:** Multi-approver electronic documents (up to 6 approval tiers: Department Head → Planning → Reviewer → Mission Group Deputy → Deputy Director → Director) required accurate state aggregation across partial approvals, rejections, rewrites, duplicate approver roles, and reliable synchronization back to dynamic forms.
 - **Solution:**
   - Refined multi-signer status evaluation logic in the Digital Signature controller (`APPROVE`, `REJECT`, `REWRITE`, `NOT_FINISH`) so rejection or rewrite statuses take precedence and approver comments propagate accurately.
-  - Fixed token generation, reset logic on non-approval actions, and `sign_uuid` matching edge cases when updating or resetting signature groups.
-  - Integrated post-signature hooks (`after_sign`) with the dynamic form engine (`ezforms2`) to update form approval status and record state automatically upon final sign-off.
+  - Fixed token generation, reset logic on non-approval actions, `sign_uuid` matching edge cases, and PHP 8 `Countable` compatibility errors (`count()`) in the signing controller.
+  - Integrated post-signature hooks (`after_sign`) and jQuery workflow guards with the dynamic form engine (`ezforms2`) to prevent skipped statuses, handle duplicate approver roles, enforce single-confirm rejection prompts, validate budget-plan selections, and trigger LINE notifications to planning groups or requesters on rejection.
 - **Outcome:** Eliminated stuck approval states and ensured document status remained consistent across the signing service and underlying form records.
 
 ---
@@ -85,21 +85,21 @@ flowchart LR
 - **Email Leave Notifications & Mailer:** Maintained leave-request notification endpoints, improved notification feed UI, and updated internal PHPMailer/SMTP/OAuth components—including resolving SMTP timeouts by migrating transport from legacy SSL (port 465) to TLS (port 587).
 - **OT Wage Configuration:** Fixed active-status filtering so inactive wage configurations are excluded from OT scheduling views.
 - **HIS & User Profile APIs:** Added dynamic sorting modes, fixed variable casing bugs, and resolved user profile level metadata mappings.
-- **Custom Dynamic Form Workflows:** Built `ezform` approval routing (`getHeadApprove`), radiopharmaceutical inventory workflows, department/radio conditional UI logic, shift/contact auto-mapping, and `rstat` draft/submitted guards.
+- **Custom Dynamic Form Workflows & HR/Facility Modules:** Built `ezform` approval routing (`getHeadApprove`), annual leave quota validation guards, radiopharmaceutical inventory workflows, radiation-exposure & facility inspection logs (Accordion UI + export queries), department/radio conditional UI logic, shift/contact auto-mapping, `rstat` draft/submitted guards, and resolved PHP 8 `Undefined index` form-rendering issues.
 - **Model Validation:** Fixed attribute validation rules (e.g., integer vs. string type mismatches) in core module models.
 
 ---
 
 ### 5. Production Infrastructure, Server Migration & SSL Operations
 - **Legacy Inventory/Pharmacy System Migration & PHP 8.5 Upgrade:** Cloned and migrated a production Yii2 inventory platform from RHEL/CentOS + Nginx to an updated Apache + PHP 8.5 environment, transferred production databases via SSH `mysqldump` into MariaDB, fixed `.htaccess` routing and asset caches, and resolved Yii2 `InvalidConfigException` HTTP 500 dashboard errors.
-- **Nginx & SSL Certificate Management:** Renewed and configured SSL certificates/private keys on Nginx servers listening on ports `:80`/`:443` and verified CA certificate bundles (`cacert.pem`) for outbound PHP API calls.
+- **Nginx & SSL Certificate Management:** Renewed and configured SSL certificate bundles/private keys on Nginx reverse proxies fronting Dockerized ERP backend containers (`:80`/`:443`), verified SSL expiration across chatbot/panel services, and checked outbound CA certificate bundles (`cacert.pem`) for PHP APIs.
 - **Staging Server Provisioning:** Deployed local/staging ERP environments from GitLab, resolved Composer dependency conflicts (`yii2-bootstrap5-dropdown`), cleared Yii2 DB schema caches, and debugged login redirect loops.
 
 ---
 
 ### 6. Database Engineering, JasperReports & Analytics
-- **JasperReports (JRXML / PDF):** Designed and debugged enterprise PDF report templates (including overtime withdrawal reports), resolving `JRException` SQL errors, missing font/resource issues, and modal PDF report triggers.
-- **SQL Query Optimization & Data Operations:** Wrote and optimized complex queries across **MySQL/MariaDB** and **SQL Server**—including meeting-room booking overlap checks via raw-SQL APIs, multi-day attendance/OT aggregation, Excel export datasets, **SQL Triggers**, and CLI PHP batch data-repair scripts.
+- **JasperReports (JRXML / PDF):** Designed and debugged enterprise PDF report templates—covering **payroll summaries, tax/income reports (Section 40(1)), P4P/HA quality compensation, and overtime withdrawal reports**—resolving `JRException` SQL/XML compilation errors (`BigDecimal`, duplicate `REPORT_LOCALE`, text measurer/font issues), parameter filtering from UI report buttons, and print-friendly grayscale styling.
+- **SQL Query Optimization & Data Operations:** Wrote and optimized complex queries across **MySQL/MariaDB** and **SQL Server**—including utility-deduction eligibility rules, meeting-room booking overlap checks via raw-SQL APIs, multi-day attendance/OT aggregation, Excel export datasets, **SQL Triggers**, SQL parameter-binding fixes, and CLI PHP batch data-repair scripts.
 - **Business Intelligence:** Built operational monitoring dashboards using **Power BI**.
 
 ---
